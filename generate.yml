@@ -1,0 +1,31 @@
+name: İçerik üret (ertesi gün)
+
+on:
+  schedule:
+    - cron: "0 0 * * *"   # 03:00 TR
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: bilgi-kulagi-repo
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python scripts/generate.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Commit
+        run: |
+          git config user.name "bilgi-kulagi-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add queue images
+          git diff --cached --quiet || git commit -m "İçerik: ertesi gün kuyruğu"
+          git push
